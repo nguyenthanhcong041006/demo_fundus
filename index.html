@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FUNDUS AI — AI đọc ảnh đáy mắt</title>
+<meta name="description" content="Giới thiệu dự án FUNDUS AI: trí tuệ nhân tạo phân tích ảnh chụp đáy mắt để hỗ trợ sàng lọc bệnh.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23c2410c'/%3E%3Ccircle cx='10' cy='15' r='4' fill='%23fde68a'/%3E%3Ccircle cx='20' cy='16' r='2' fill='%237c2d12'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="simple">
+
+<header class="nav" id="nav">
+  <a class="brand" href="#hero"><span class="brand-eye"></span>FUNDUS<b>AI</b></a>
+  <nav>
+    <a href="#overview">Dự án làm gì</a>
+    <a href="#pipeline">Hành trình một ảnh</a>
+    <a href="#how">AI nhìn ra sao</a>
+    <a href="#modules">7 mô-đun AI</a>
+    <a href="#read">Đọc kết quả</a>
+    <a href="#results">Độ chính xác</a>
+  </nav>
+  <div class="nav-progress" id="navProgress"></div>
+</header>
+
+<!-- ============================== HERO ============================== -->
+<section class="hero" id="hero">
+  <div class="hero-text">
+    <p class="eyebrow">Dự án nghiên cứu · AI cho nhãn khoa</p>
+    <h1>AI đọc <span class="grad">ảnh đáy mắt</span></h1>
+    <p class="lead">Chỉ từ một bức ảnh chụp đáy mắt, FUNDUS AI tự động tìm các cấu trúc quan trọng, đo đạc, phát hiện dấu hiệu bất thường và lập báo cáo, giúp bác sĩ sàng lọc bệnh nhanh hơn.</p>
+    <div class="hero-cta">
+      <a class="btn primary" href="#pipeline">▶ Xem AI phân tích một ảnh</a>
+      <a class="btn ghost" href="#overview">Dự án làm gì?</a>
+    </div>
+    <div class="hero-stats">
+      <div><b data-count="7">0</b><span>mô-đun AI</span></div>
+      <div><b data-count="6">0</b><span>bộ dữ liệu y khoa</span></div>
+      <div><b data-count="8">0</b><span>nhóm bệnh sàng lọc</span></div>
+      <div><b data-count="1">0</b><span>báo cáo tự động</span></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="scanner" id="heroScanner">
+      <img src="assets/img/pipe/original.png" alt="Ảnh chụp đáy mắt">
+      <div class="scan-reveal" id="heroReveal">
+        <img src="assets/img/ov/pipe_vessels.png" alt="">
+        <img src="assets/img/ov/pipe_od.png" alt="">
+        <img src="assets/img/ov/pipe_oc.png" alt="">
+      </div>
+      <div class="scan-line" id="heroLine"></div>
+      <svg class="hero-rings" viewBox="0 0 512 512" aria-hidden="true">
+        <circle cx="256" cy="256" r="250" class="ring r1"/>
+        <circle cx="256" cy="256" r="236" class="ring r2"/>
+        <g class="fovea-mark" transform="translate(253 246)"><circle r="26" class="ring r3"/><path d="M-9 0H9M0 -9V9"/></g>
+      </svg>
+      <div class="hero-tag t1"><i style="background:#28e6ff"></i>Mạch máu</div>
+      <div class="hero-tag t2"><i style="background:#7c5cff"></i>Gai thị · <i style="background:#34d399"></i>Lõm gai</div>
+      <div class="hero-tag t3"><i style="background:#fbbf24"></i>Hoàng điểm</div>
+    </div>
+    <p class="caption">Kết quả thật do AI của dự án tạo ra trên một ảnh mẫu.</p>
+  </div>
+</section>
+
+<div class="disclaimer">
+  <b>Lưu ý:</b> đây là sản phẩm nghiên cứu, dùng để <u>hỗ trợ sàng lọc</u> chứ không thay thế bác sĩ nhãn khoa.
+</div>
+
+<!-- ============================== OVERVIEW ============================== -->
+<section class="section" id="overview">
+  <div class="sec-head">
+    <p class="eyebrow">Dự án làm gì?</p>
+    <h2>Nhìn — Đo — Cảnh báo</h2>
+    <p>Ảnh đáy mắt cho thấy võng mạc, mạch máu và dây thần kinh thị giác. Nhiều bệnh như tiểu đường, Glôcôm, tăng huyết áp hay cận thị nặng để lại dấu vết trên đó. FUNDUS AI đọc những dấu vết này theo 3 bước:</p>
+  </div>
+  <div class="pillars">
+    <div class="pillar"><span>👁</span><h3>Nhìn</h3><p>Khoanh vùng gai thị, mạch máu, hoàng điểm và các tổn thương nhỏ trên ảnh.</p></div>
+    <div class="pillar"><span>📏</span><h3>Đo</h3><p>Biến các vùng đã khoanh thành con số: kích thước gai thị, tỷ lệ lõm gai, mật độ mạch máu…</p></div>
+    <div class="pillar"><span>⚠</span><h3>Cảnh báo</h3><p>Ước tính nguy cơ của từng bệnh, rồi lập báo cáo để bác sĩ xem lại.</p></div>
+  </div>
+  <div class="card">
+    <h3>Mỗi việc có một AI riêng</h3>
+    <p class="muted">Mỗi AI được dạy trên một bộ ảnh y khoa đã được chuyên gia gán nhãn, sau đó ghép lại thành một hệ thống. Rê chuột lên từng ô để xem đường đi của dữ liệu.</p>
+    <div class="flowmap" id="flowmap"></div>
+  </div>
+</section>
+
+<!-- ============================== PIPELINE ============================== -->
+<section class="section" id="pipeline">
+  <div class="sec-head">
+    <p class="eyebrow">Hành trình của một ảnh</p>
+    <h2>Từ ảnh chụp đến báo cáo trong 6 bước</h2>
+    <p>Bấm <b>Chạy</b> để xem một ảnh thật đi qua hệ thống, hoặc chọn từng bước.</p>
+  </div>
+  <div class="pipe-controls">
+    <button class="btn primary" id="pipePlay">▶ Chạy</button>
+    <button class="btn ghost" id="pipePrev" aria-label="Bước trước">◀</button>
+    <button class="btn ghost" id="pipeNext" aria-label="Bước sau">▶</button>
+    <div class="pipe-progress"><div id="pipeBar"></div></div>
+  </div>
+  <ol class="pipe-steps six" id="pipeSteps"></ol>
+  <div class="pipe-stage">
+    <div class="viewer" id="viewer">
+      <img class="layer" data-l="original" src="assets/img/pipe/original.png" alt="Ảnh gốc">
+      <img class="layer" data-l="fov" src="assets/img/pipe/fov_mask.png" alt="">
+      <img class="layer" data-l="green" src="assets/img/pipe/green_channel.png" alt="">
+      <img class="layer" data-l="clahe" src="assets/img/pipe/enhanced_green.png" alt="">
+      <img class="layer ov" data-l="vessels" src="assets/img/ov/pipe_vessels.png" alt="">
+      <img class="layer ov" data-l="av" src="assets/img/ov/m3_pred.png" alt="">
+      <img class="layer ov" data-l="od" src="assets/img/ov/pipe_od.png" alt="">
+      <img class="layer ov" data-l="oc" src="assets/img/ov/pipe_oc.png" alt="">
+      <img class="layer" data-l="m4orig" src="assets/img/m4_orig.png" alt="">
+      <img class="layer ov" data-l="m4pred" src="assets/img/ov/m4_pred.png" alt="">
+      <img class="layer" data-l="annot" src="assets/img/pipe/annotated.png" alt="">
+      <svg class="layer svg-ov" data-l="fovea" viewBox="0 0 512 512">
+        <line x1="81" y1="225" x2="253" y2="246" class="df-line"/>
+        <circle cx="81" cy="225" r="4" class="fx-dot"/>
+        <circle cx="253" cy="246" r="40" class="fz"/>
+        <path d="M241 246h24M253 234v24" class="fx"/>
+        <text x="270" y="232">Hoàng điểm</text>
+      </svg>
+      <svg class="layer svg-ov" data-l="quality" viewBox="0 0 512 512">
+        <defs><pattern id="qgrid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="rgba(255,255,255,.12)"/></pattern></defs>
+        <rect x="0" y="0" width="512" height="512" fill="url(#qgrid)"/>
+      </svg>
+      <div class="viewer-scan" id="viewerScan"></div>
+      <div class="viewer-label" id="viewerLabel"></div>
+      <div class="legend-chip" id="viewerLegend"></div>
+    </div>
+    <div class="pipe-info" id="pipeInfo"></div>
+  </div>
+</section>
+
+<!-- ============================== HOW AI SEES ============================== -->
+<section class="section" id="how">
+  <div class="sec-head">
+    <p class="eyebrow">AI nhìn ảnh như thế nào?</p>
+    <h2>Bên trong "bộ não" của hệ thống</h2>
+    <p>Bốn hình động dưới đây minh họa cách AI làm việc, không cần kiến thức chuyên môn để theo dõi.</p>
+  </div>
+
+  <!-- 1. Enhance -->
+  <div class="card how-card">
+    <div class="how-text">
+      <span class="how-n">1</span>
+      <h3>Làm rõ ảnh trước khi đọc</h3>
+      <p>Giống bác sĩ chỉnh đèn soi, hệ thống xử lý ảnh để chi tiết hiện rõ hơn. Chọn một kiểu xử lý rồi <b>kéo thanh chia</b> trên ảnh để so sánh trước và sau.</p>
+      <div class="lab-tabs pill" id="labTabs">
+        <button data-op="clahe" class="on">Làm nổi mạch máu</button>
+        <button data-op="ben">Cân bằng ánh sáng</button>
+        <button data-op="lap">Kiểm tra độ nét</button>
+      </div>
+      <p id="labDesc" class="lab-desc"></p>
+      <div id="labParams"></div>
+    </div>
+    <div class="lab-canvas-wrap">
+      <canvas id="labCanvas" width="512" height="512"></canvas>
+      <div class="lab-compare on" id="labCompare"><span></span></div>
+      <span class="cmp-l">Trước</span><span class="cmp-r">Sau</span>
+    </div>
+  </div>
+
+  <!-- 2. U-Net -->
+  <div class="card">
+    <div class="model-head">
+      <div>
+        <span class="how-n">2</span>
+        <h3>Thu nhỏ để hiểu, phóng to để vẽ</h3>
+        <p>AI khoanh vùng bằng cách <b>thu nhỏ ảnh dần</b> để nắm bức tranh tổng thể ("đây là mạch máu"), rồi <b>phóng to trở lại</b> để vẽ chính xác từng đường. Những đường nối ngang mang chi tiết sắc nét từ bên trái sang bên phải. Bấm chạy để xem.</p>
+      </div>
+      <div class="seg" id="unetMode">
+        <button data-m="M2" class="on">Mạch máu</button>
+        <button data-m="M1">Gai thị</button>
+        <button data-m="M3">Động/tĩnh mạch</button>
+        <button data-m="M4">Tổn thương</button>
+      </div>
+    </div>
+    <div class="unet-wrap"><svg id="unetSvg" viewBox="0 0 1000 470" role="img" aria-label="Hình động AI khoanh vùng"></svg></div>
+    <div class="unet-foot">
+      <button class="btn primary sm" id="unetRun">▶ Chạy</button>
+      <span id="unetStatus" class="muted"></span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <!-- 3. Sliding window -->
+    <div class="card">
+      <span class="how-n">3</span>
+      <h3>Soi từng ô nhỏ</h3>
+      <p>Tổn thương do tiểu đường có khi chỉ bằng vài điểm ảnh. Vì vậy AI không nhìn cả ảnh một lúc mà <b>soi lần lượt từng ô</b> ở độ phân giải cao, rồi ghép kết quả lại.</p>
+      <div class="sw-wrap two">
+        <figure><canvas id="swImg" width="320" height="320"></canvas><figcaption>Ô đang soi</figcaption></figure>
+        <figure class="sw-hidden"><canvas id="swW" width="320" height="320"></canvas></figure>
+        <figure><canvas id="swOut" width="320" height="320"></canvas><figcaption>Tổn thương tìm được</figcaption></figure>
+      </div>
+      <div class="row-gap"><button class="btn primary sm" id="swRun">▶ Soi lại</button><span id="swStat" class="muted small"></span></div>
+    </div>
+
+    <!-- 4. Scoring -->
+    <div class="card">
+      <span class="how-n">4</span>
+      <h3>Chấm điểm từng bệnh</h3>
+      <p>Sau khi "nhìn", AI đưa ra điểm từ 0 đến 100% cho mỗi khả năng. Đây là kết quả thật trên ảnh thử:</p>
+      <div class="seg" id="clsMode">
+        <button data-m="M5" class="on">Mức độ tiểu đường võng mạc</button>
+        <button data-m="M6">8 nhóm bệnh</button>
+      </div>
+      <div class="cls-simple">
+        <img id="clsImg" src="assets/img/res/m5_input.jpg" alt="Ảnh thử">
+        <div class="cls-out"><div id="clsBars"></div></div>
+      </div>
+      <p class="muted small" id="clsNote"></p>
+      <button class="btn ghost sm" id="clsRun">▶ Chấm lại</button>
+    </div>
+  </div>
+
+  <!-- 5. Forecast -->
+  <div class="card">
+    <div class="model-head">
+      <div>
+        <span class="how-n">5</span>
+        <h3>Dự báo độ cận tăng nhanh hay chậm, kèm độ chắc chắn</h3>
+        <p>Mô-đun thử nghiệm này không chỉ đưa ra một con số mà còn cho biết <b>mức độ chắc chắn</b> của dự báo. Đường xanh là dự báo, dải tím là khoảng có thể xảy ra: gần chỗ có dữ liệu thì dải hẹp, xa dữ liệu thì dải rộng ra. <b>Bấm lên biểu đồ</b> để thêm điểm dữ liệu và xem dự báo thay đổi.</p>
+      </div>
+    </div>
+    <div class="gpr-wrap">
+      <div class="gpr-plot"><canvas id="gprCanvas" width="760" height="320"></canvas><div class="gpr-tip" id="gprTip"></div></div>
+      <div class="gpr-side">
+        <div class="zones"><span class="z0">Tăng chậm &lt; 0.25 độ/năm</span><span class="z1">Trung bình 0.25–1 độ/năm</span><span class="z2">Tăng nhanh &gt; 1 độ/năm → nên tái khám sớm</span></div>
+        <div class="row-gap"><button class="btn ghost sm" id="gprReset">Dữ liệu mẫu</button><button class="btn ghost sm" id="gprClear">Xóa hết</button></div>
+        <p class="muted small">Minh họa đơn giản hóa. Mô hình thật dùng 14 đặc điểm đo trên ảnh và hiện mới được thử trên dữ liệu mô phỏng.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== MODULES ============================== -->
+<section class="section" id="modules">
+  <div class="sec-head">
+    <p class="eyebrow">7 mô-đun AI</p>
+    <h2>Mỗi mô-đun một chuyên môn</h2>
+    <p>Chọn một mô-đun. Với 4 mô-đun đầu, <b>kéo thanh chia</b> trên ảnh để so sánh kết quả AI với ảnh gốc, hoặc với nhãn do chuyên gia vẽ.</p>
+  </div>
+  <div class="mod-tabs" id="modTabs"></div>
+  <div class="mod-body" id="modBody"></div>
+</section>
+
+<!-- ============================== READ RESULTS ============================== -->
+<section class="section" id="read">
+  <div class="sec-head">
+    <p class="eyebrow">Đọc kết quả</p>
+    <h2>Từ hình ảnh đến cảnh báo</h2>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Ví dụ: cảnh báo Glôcôm</h3>
+      <p>Glôcôm làm lõm gai (vùng trắng giữa gai thị) rộng dần ra. Hệ thống so <b>chiều cao lõm gai</b> với <b>chiều cao gai thị</b>. Kéo thanh trượt để xem mức cảnh báo thay đổi.</p>
+      <div class="cdr-wrap">
+        <svg id="cdrSvg" viewBox="0 0 260 260"></svg>
+        <div class="cdr-side">
+          <label class="slider">Độ rộng lõm gai <input type="range" id="cdrCup" min="0.15" max="0.92" step="0.01" value="0.50"></label>
+          <input type="hidden" id="cdrOval" value="0.86">
+          <div class="kv"><span>Tỷ lệ lõm gai / gai thị</span><b id="cdrV">0.50</b></div>
+          <span class="hidden" id="cdrO"></span>
+          <div class="risk" id="cdrRisk"></div>
+          <div class="scale-bar"><i style="flex:50"></i><i style="flex:15"></i><i style="flex:35"></i><b id="cdrMark"></b></div>
+          <div class="scale-lbl"><span>0</span><span>0.5</span><span>0.65</span><span>1.0</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Phiếu kết quả của ảnh mẫu</h3>
+      <p class="muted">Tóm tắt từ báo cáo thật mà hệ thống tạo ra cho ảnh ở phần "Hành trình của một ảnh".</p>
+      <div class="result-card" id="resultCard"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== RESULTS ============================== -->
+<section class="section" id="results">
+  <div class="sec-head">
+    <p class="eyebrow">Độ chính xác</p>
+    <h2>AI làm tốt đến đâu?</h2>
+    <p>Mỗi thanh cho biết mức khớp giữa kết quả AI và đánh giá của chuyên gia trên ảnh thử nghiệm, theo thang 0 đến 1 (1 là khớp hoàn toàn). Rê chuột lên thanh để xem cách đo.</p>
+  </div>
+  <div class="card">
+    <div class="hbar" id="headChart"></div>
+    <p class="muted small" style="margin-top:14px">Khoanh vùng lớn như gai thị và mạch máu đã khá tốt. Tổn thương rất nhỏ vẫn là phần khó nhất. *Dự báo cận thị mới được thử trên dữ liệu mô phỏng.</p>
+  </div>
+</section>
+
+<footer class="foot">
+  <p><b>FUNDUS AI</b> là dự án nghiên cứu. Kết quả AI chỉ hỗ trợ sàng lọc; mọi chẩn đoán và hướng điều trị cần bác sĩ chuyên khoa mắt xác nhận.</p>
+  <p class="muted small">Ảnh và số liệu trên trang được lấy từ kết quả chạy thật của dự án, trên các bộ dữ liệu REFUGE2, DRIVE, RITE, IDRiD, APTOS 2019 và ODIR-5K. · <a href="chi-tiet-ky-thuat.html">Xem bản chi tiết kỹ thuật →</a></p>
+</footer>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script src="assets/js/embedded.js"></script>
+<script src="assets/js/report.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/imgproc.js"></script>
+<script src="assets/js/main.js"></script>
+<script src="assets/js/models.js"></script>
+<script src="assets/js/gpr.js"></script>
+</body>
+</html>

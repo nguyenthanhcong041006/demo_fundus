@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FUNDUS AI — Chi tiết kỹ thuật phân tích ảnh đáy mắt</title>
+<meta name="description" content="Demo trực quan dự án FUNDUS AI: pipeline 10 bước, 7 phân hệ AI (U-Net, Attention U-Net, EfficientNet-B0, DenseNet-121, Gaussian Process) cho ảnh đáy mắt.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23c2410c'/%3E%3Ccircle cx='10' cy='15' r='4' fill='%23fde68a'/%3E%3Ccircle cx='20' cy='16' r='2' fill='%237c2d12'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html"><span class="brand-eye"></span>FUNDUS<b>AI</b></a>
+  <a class="btn ghost sm" href="index.html" style="margin-left:auto;order:3">← Bản tổng quan</a>
+  <nav>
+    <a href="#pipeline">Pipeline</a>
+    <a href="#lab">Tiền xử lý</a>
+    <a href="#models">Mô hình</a>
+    <a href="#modules">7 phân hệ</a>
+    <a href="#measure">Đo đạc</a>
+    <a href="#results">Kết quả</a>
+    <a href="#training">Huấn luyện</a>
+    <a href="#report">Báo cáo</a>
+  </nav>
+  <div class="nav-progress" id="navProgress"></div>
+</header>
+
+<!-- ============================== HERO ============================== -->
+<section class="hero" id="hero">
+  <div class="hero-text">
+    <p class="eyebrow">Retinal Fundus Image Analysis · Research prototype</p>
+    <h1>Từ một ảnh đáy mắt<br>đến <span class="grad">báo cáo lâm sàng</span></h1>
+    <p class="lead">FUNDUS AI là pipeline học sâu module hóa: kiểm tra chất lượng ảnh, phân đoạn cấu trúc giải phẫu và vi tổn thương, đo chỉ số định lượng, sàng lọc bệnh lý và tiên lượng tiến triển cận thị — rồi xuất báo cáo chuẩn hóa.</p>
+    <div class="hero-cta">
+      <a class="btn primary" href="#pipeline">▶ Xem pipeline chạy</a>
+      <a class="btn ghost" href="#models">Cách các mô hình hoạt động</a>
+    </div>
+    <div class="hero-stats">
+      <div><b data-count="10">0</b><span>bước xử lý</span></div>
+      <div><b data-count="7">0</b><span>phân hệ AI</span></div>
+      <div><b data-count="6">0</b><span>bộ dữ liệu chuẩn</span></div>
+      <div><b data-count="14">0</b><span>biomarker cận thị</span></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="scanner" id="heroScanner">
+      <img src="assets/img/pipe/original.png" alt="Ảnh đáy mắt DRIVE 01_test">
+      <div class="scan-reveal" id="heroReveal">
+        <img src="assets/img/ov/pipe_vessels.png" alt="">
+        <img src="assets/img/ov/pipe_od.png" alt="">
+        <img src="assets/img/ov/pipe_oc.png" alt="">
+      </div>
+      <div class="scan-line" id="heroLine"></div>
+      <svg class="hero-rings" viewBox="0 0 512 512" aria-hidden="true">
+        <circle cx="256" cy="256" r="250" class="ring r1"/>
+        <circle cx="256" cy="256" r="236" class="ring r2"/>
+        <g class="fovea-mark" transform="translate(253 246)">
+          <circle r="26" class="ring r3"/><path d="M-9 0H9M0 -9V9"/>
+        </g>
+      </svg>
+      <div class="hero-tag t1"><i style="background:#28e6ff"></i>Mạch máu · U-Net M2</div>
+      <div class="hero-tag t2"><i style="background:#7c5cff"></i>Đĩa thị / <i style="background:#34d399"></i>Lõm gai · M1</div>
+      <div class="hero-tag t3"><i style="background:#fbbf24"></i>Hoàng điểm · (253, 246)</div>
+    </div>
+    <p class="caption">Kết quả thật của <code>main.py</code> trên ảnh DRIVE 01_test (checkpoint M1 + M2).</p>
+  </div>
+</section>
+
+<div class="disclaimer">
+  <b>Lưu ý y khoa:</b> đây là nguyên mẫu nghiên cứu/sàng lọc, <u>không</u> thay thế bác sĩ nhãn khoa. Ảnh màu đáy mắt đơn thuần không thể khẳng định mọi bệnh hay thay thế khám toàn diện (OCT, thị trường, nhãn áp).
+</div>
+
+<!-- ============================== OVERVIEW ============================== -->
+<section class="section" id="overview">
+  <div class="sec-head">
+    <p class="eyebrow">Tổng quan kiến trúc</p>
+    <h2>6 bộ dữ liệu → 7 phân hệ → 1 báo cáo</h2>
+    <p>Mỗi phân hệ được huấn luyện độc lập trên bộ dữ liệu chuẩn vàng của riêng nó, rồi được ghép lại trong pipeline suy luận <code>main.py</code> / <code>generate_clinical_report.py</code>. Rê chuột lên một node để thấy luồng dữ liệu.</p>
+  </div>
+  <div class="flowmap" id="flowmap"></div>
+</section>
+
+<!-- ============================== PIPELINE ============================== -->
+<section class="section" id="pipeline">
+  <div class="sec-head">
+    <p class="eyebrow">Pipeline end-to-end</p>
+    <h2>10 bước xử lý — chạy trên ảnh thật</h2>
+    <p>Mọi hình ảnh bên dưới là đầu ra thật của <code>python main.py --image 01_test</code>. Bấm <b>Chạy</b> để xem ảnh đi qua từng bước, hoặc chọn một bước bất kỳ.</p>
+  </div>
+
+  <div class="pipe-controls">
+    <button class="btn primary" id="pipePlay">▶ Chạy pipeline</button>
+    <button class="btn ghost" id="pipePrev">◀</button>
+    <button class="btn ghost" id="pipeNext">▶</button>
+    <div class="pipe-progress"><div id="pipeBar"></div></div>
+  </div>
+
+  <ol class="pipe-steps" id="pipeSteps"></ol>
+
+  <div class="pipe-stage">
+    <div class="viewer" id="viewer">
+      <img class="layer" data-l="original" src="assets/img/pipe/original.png" alt="Ảnh gốc">
+      <img class="layer" data-l="fov" src="assets/img/pipe/fov_mask.png" alt="FOV mask">
+      <img class="layer" data-l="green" src="assets/img/pipe/green_channel.png" alt="Kênh Green">
+      <img class="layer" data-l="clahe" src="assets/img/pipe/enhanced_green.png" alt="Green + CLAHE">
+      <img class="layer ov" data-l="vessels" src="assets/img/ov/pipe_vessels.png" alt="">
+      <img class="layer ov" data-l="av" src="assets/img/ov/m3_pred.png" alt="">
+      <img class="layer ov" data-l="od" src="assets/img/ov/pipe_od.png" alt="">
+      <img class="layer ov" data-l="oc" src="assets/img/ov/pipe_oc.png" alt="">
+      <img class="layer" data-l="m4orig" src="assets/img/m4_orig.png" alt="IDRiD_55">
+      <img class="layer ov" data-l="m4pred" src="assets/img/ov/m4_pred.png" alt="">
+      <img class="layer" data-l="annot" src="assets/img/pipe/annotated.png" alt="annotated.png">
+      <svg class="layer svg-ov" data-l="fovea" viewBox="0 0 512 512">
+        <line x1="81" y1="225" x2="253" y2="246" class="df-line"/>
+        <circle cx="81" cy="225" r="4" class="fx-dot"/>
+        <circle cx="253" cy="246" r="40" class="fz"/>
+        <path d="M241 246h24M253 234v24" class="fx"/>
+        <text x="270" y="232">Fovea</text>
+        <text x="128" y="224" class="small">174.3 px</text>
+      </svg>
+      <svg class="layer svg-ov" data-l="quality" viewBox="0 0 512 512">
+        <rect x="0" y="0" width="512" height="512" fill="url(#qgrid)"/>
+        <defs><pattern id="qgrid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="rgba(255,255,255,.12)"/></pattern></defs>
+      </svg>
+      <div class="viewer-scan" id="viewerScan"></div>
+      <div class="viewer-label" id="viewerLabel">Ảnh gốc</div>
+      <div class="legend-chip" id="viewerLegend"></div>
+    </div>
+    <div class="pipe-info" id="pipeInfo"></div>
+  </div>
+</section>
+
+<!-- ============================== LAB ============================== -->
+<section class="section" id="lab">
+  <div class="sec-head">
+    <p class="eyebrow">Phòng thí nghiệm tiền xử lý · chạy trực tiếp trong trình duyệt</p>
+    <h2>Xem từng phép biến đổi pixel</h2>
+    <p>Các thuật toán của <code>src/preprocessing/</code> được viết lại bằng JavaScript và tính trên chính ảnh mẫu. Kéo thanh trượt để thấy tham số ảnh hưởng thế nào.</p>
+  </div>
+  <div class="lab">
+    <div class="lab-tabs" id="labTabs">
+      <button data-op="rgb" class="on">RGB gốc</button>
+      <button data-op="channels">Tách kênh R·G·B</button>
+      <button data-op="clahe">CLAHE</button>
+      <button data-op="ben">Ben Graham</button>
+      <button data-op="fov">FOV (Otsu)</button>
+      <button data-op="lap">Laplacian · độ nét</button>
+    </div>
+    <div class="lab-body">
+      <div class="lab-canvas-wrap">
+        <canvas id="labCanvas" width="512" height="512"></canvas>
+        <div class="lab-compare" id="labCompare" title="Kéo để so sánh với ảnh gốc"><span></span></div>
+      </div>
+      <div class="lab-side">
+        <h3 id="labTitle">Ảnh RGB gốc</h3>
+        <p id="labDesc"></p>
+        <div id="labParams" class="params"></div>
+        <div class="hist-wrap">
+          <div class="hist-head"><span>Histogram cường độ (trong FOV)</span><span id="labStat"></span></div>
+          <canvas id="labHist" width="460" height="120"></canvas>
+        </div>
+        <pre class="formula" id="labFormula"></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== MODELS ============================== -->
+<section class="section" id="models">
+  <div class="sec-head">
+    <p class="eyebrow">Bên trong các mô hình</p>
+    <h2>Các mạng nơ-ron hoạt động như thế nào?</h2>
+    <p>Bốn họ kiến trúc trong dự án: U-Net (M1–M3), Attention U-Net + sliding window (M4), CNN phân loại EfficientNet-B0 / DenseNet-121 (M5–M6) và Gaussian Process Regression (M7).</p>
+  </div>
+
+  <!-- U-Net -->
+  <div class="card model-card">
+    <div class="model-head">
+      <div>
+        <h3>U-Net — mã hóa, giải mã, nối tắt</h3>
+        <p>Nhánh trái (encoder) nén ảnh 512² xuống 32² để hiểu <i>"cái gì"</i>; nhánh phải (decoder) phóng ngược lên để biết <i>"ở đâu"</i>. Skip connection mang chi tiết biên sắc nét từ encoder sang decoder. Trong code: <code>DoubleConv = [Conv3×3 → BN/GN → ReLU] × 2</code>, kênh 64 → 128 → 256 → 512 → 512.</p>
+      </div>
+      <div class="seg" id="unetMode">
+        <button data-m="M2" class="on">M2 · Mạch</button>
+        <button data-m="M1">M1 · OD/Cup</button>
+        <button data-m="M3">M3 · A/V</button>
+        <button data-m="M4">M4 · Attention</button>
+      </div>
+    </div>
+    <div class="unet-wrap">
+      <svg id="unetSvg" viewBox="0 0 1000 470" role="img" aria-label="Sơ đồ U-Net động"></svg>
+    </div>
+    <div class="unet-foot">
+      <button class="btn primary sm" id="unetRun">▶ Lan truyền xuôi (forward pass)</button>
+      <span id="unetStatus" class="muted">Rê chuột lên một khối để xem kích thước tensor.</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <!-- Attention gate -->
+    <div class="card">
+      <h3>Attention Gate (M4)</h3>
+      <p>Mỗi skip connection đi qua một cổng chú ý: tín hiệu thô <code>g</code> từ tầng sâu "chỉ" cho tầng nông <code>x</code> biết vùng nào đáng giữ. Hệ số α ∈ [0,1] nhân vào từng pixel — nền võng mạc bị dập, tổn thương được giữ lại.</p>
+      <pre class="formula">α = σ( ψ( ReLU( W_g·g + W_x·x ) ) )      x̂ = x ⊙ α</pre>
+      <div class="att-demo">
+        <figure><canvas id="attX" width="200" height="200"></canvas><figcaption>x · skip (ảnh Ben Graham)</figcaption></figure>
+        <span class="op">⊙</span>
+        <figure><canvas id="attA" width="200" height="200"></canvas><figcaption>α · bản đồ chú ý</figcaption></figure>
+        <span class="op">=</span>
+        <figure><canvas id="attOut" width="200" height="200"></canvas><figcaption>x̂ · đặc trưng giữ lại</figcaption></figure>
+      </div>
+      <label class="slider">Độ "gắt" của cổng <input type="range" id="attSharp" min="1" max="12" value="5"></label>
+      <p class="muted small">Minh họa: α được dựng từ bản đồ dự đoán thật của M4 (làm mờ) — trực giác về những gì cổng học được, không phải trích xuất tensor thật.</p>
+    </div>
+
+    <!-- Sliding window -->
+    <div class="card">
+      <h3>Sliding window + Gaussian blending (M4)</h3>
+      <p>Vi phình mạch chỉ vài pixel — thu nhỏ ảnh 2048px về 512 sẽ làm chúng biến mất. M4 cắt ảnh thành patch 512 chồng lấn (stride 256), dự đoán từng patch, rồi cộng có trọng số Gauss (tâm = 1, biên ≈ 0) để không lộ đường nối.</p>
+      <div class="sw-wrap">
+        <figure><canvas id="swImg" width="320" height="320"></canvas><figcaption>Ảnh 2048px & patch hiện tại</figcaption></figure>
+        <figure><canvas id="swW" width="320" height="320"></canvas><figcaption>Tổng trọng số Gauss Σw</figcaption></figure>
+        <figure><canvas id="swOut" width="320" height="320"></canvas><figcaption>Xác suất ghép = Σ(w·p) / Σw</figcaption></figure>
+      </div>
+      <div class="row-gap">
+        <button class="btn primary sm" id="swRun">▶ Chạy sliding window</button>
+        <label class="slider inline">Stride <select id="swStride"><option value="512">512 (không chồng)</option><option value="256" selected>256 (50% chồng)</option></select></label>
+        <span id="swStat" class="muted"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classifiers -->
+  <div class="card model-card">
+    <div class="model-head">
+      <div>
+        <h3>CNN phân loại — Softmax (M5) vs Sigmoid đa nhãn (M6)</h3>
+        <p>Backbone pretrained ImageNet trích đặc trưng → Global Average Pooling → Dropout 0.3 → Linear. Khác biệt nằm ở đầu ra: <b>M5</b> chọn đúng 1 cấp độ DR (softmax, tổng = 1); <b>M6</b> chấm điểm độc lập 8 bệnh (sigmoid, mỗi bệnh 0–1).</p>
+      </div>
+      <div class="seg" id="clsMode">
+        <button data-m="M5" class="on">M5 · EfficientNet-B0</button>
+        <button data-m="M6">M6 · DenseNet-121</button>
+      </div>
+    </div>
+    <div class="cls-wrap">
+      <div class="cls-net" id="clsNet"></div>
+      <div class="cls-out">
+        <div class="cls-out-head"><span id="clsHeadL">Softmax · 5 cấp ICDR</span><span id="clsHeadR" class="muted"></span></div>
+        <div id="clsBars"></div>
+        <p class="muted small" id="clsNote"></p>
+      </div>
+    </div>
+    <div class="unet-foot"><button class="btn primary sm" id="clsRun">▶ Suy luận</button><span class="muted small">Xác suất là đầu ra thật trong <code>outputs/benchmark_all/*_test_results.csv</code>.</span></div>
+  </div>
+
+  <!-- GPR -->
+  <div class="card model-card">
+    <div class="model-head">
+      <div>
+        <h3>Gaussian Process Regression (M7) — dự báo kèm độ bất định</h3>
+        <p>GPR không cho một con số mà cho cả một <b>phân phối</b>: đường trung bình + dải tin cậy 95%. Gần điểm dữ liệu → dải hẹp (tự tin); xa dữ liệu → dải phình ra. Bấm lên biểu đồ để thêm điểm quan sát, thay đổi tham số kernel Matern ν = 2.5 như trong <code>src/regression/myopia_regressor.py</code>.</p>
+      </div>
+    </div>
+    <div class="gpr-wrap">
+      <div class="gpr-plot">
+        <canvas id="gprCanvas" width="760" height="340"></canvas>
+        <div class="gpr-tip" id="gprTip"></div>
+      </div>
+      <div class="gpr-side">
+        <label class="slider">Length-scale ℓ <output id="gprLo">1.0</output><input type="range" id="gprL" min="0.2" max="4" step="0.1" value="1.2"></label>
+        <label class="slider">Nhiễu (WhiteKernel) σₙ² <output id="gprNo">0.02</output><input type="range" id="gprN" min="0.001" max="0.3" step="0.001" value="0.02"></label>
+        <div class="row-gap"><button class="btn ghost sm" id="gprReset">Dữ liệu mẫu</button><button class="btn ghost sm" id="gprClear">Xóa hết</button></div>
+        <p class="muted small">Trục ngang: một biomarker đã chuẩn hóa (ví dụ tỷ lệ PPA/Disc). Trục dọc: Δ-SE (D/năm). Mô hình thật dùng 14 chiều; đây là lát cắt 1 chiều để nhìn thấy được.</p>
+        <div class="zones"><span class="z0">&lt; 0.25 chậm</span><span class="z1">0.25–1.0 trung bình</span><span class="z2">&gt; 1.0 nhanh</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== MODULES ============================== -->
+<section class="section" id="modules">
+  <div class="sec-head">
+    <p class="eyebrow">Chi tiết 7 phân hệ</p>
+    <h2>Dữ liệu · kiến trúc · loss · siêu tham số · kết quả</h2>
+    <p>Với M1–M4, kéo thanh chia trên ảnh để so sánh <b>ảnh gốc</b> với <b>dự đoán của mô hình</b>; bật <b>Ground truth</b> để đối chiếu nhãn của chuyên gia.</p>
+  </div>
+  <div class="mod-tabs" id="modTabs"></div>
+  <div class="mod-body" id="modBody"></div>
+</section>
+
+<!-- ============================== MEASUREMENTS ============================== -->
+<section class="section" id="measure">
+  <div class="sec-head">
+    <p class="eyebrow">Từ mask đến con số</p>
+    <h2>Đo đạc định lượng & logic sàng lọc</h2>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Máy tính vCDR → nguy cơ Glôcôm</h3>
+      <p>Tỷ lệ lõm/đĩa theo chiều dọc <code>vCDR = H_cup / H_disc</code>. Kéo thanh để phóng lõm gai và xem ngưỡng của <code>src/classification/glaucoma.py</code>.</p>
+      <div class="cdr-wrap">
+        <svg id="cdrSvg" viewBox="0 0 260 260"></svg>
+        <div class="cdr-side">
+          <label class="slider">Chiều cao lõm gai <input type="range" id="cdrCup" min="0.15" max="0.92" step="0.01" value="0.50"></label>
+          <label class="slider">Độ dẹt đĩa (ovality) <input type="range" id="cdrOval" min="0.65" max="1" step="0.01" value="0.84"></label>
+          <div class="kv"><span>vCDR</span><b id="cdrV">0.50</b></div>
+          <div class="kv"><span>Ovality index</span><b id="cdrO">0.84</b></div>
+          <div class="risk" id="cdrRisk"></div>
+          <div class="scale-bar"><i style="flex:50"></i><i style="flex:15"></i><i style="flex:35"></i><b id="cdrMark"></b></div>
+          <div class="scale-lbl"><span>0</span><span>0.5</span><span>0.65</span><span>1.0</span></div>
+        </div>
+      </div>
+      <p class="muted small">Ảnh mẫu 01_test: vCDR 0.50, hCDR 0.522, Area ratio 0.26 → <i>borderline</i>, risk score 0.45 (report.json thật).</p>
+    </div>
+    <div class="card">
+      <h3>Mặt nạ loại trừ giải phẫu</h3>
+      <p>Tổn thương giả hay xuất hiện trên mạch máu, đĩa thị sáng và rìa ống kính. M4 chỉ giữ dự đoán trong vùng hợp lệ — ghép từ chính mask thật của M1, M2 và FOV:</p>
+      <pre class="formula">ValidRetina = ErodedFOV ∩ ¬( VesselMask ∪ OpticDiscMask )</pre>
+      <div class="excl-toggles" id="exclToggles">
+        <label><input type="checkbox" data-k="fov" checked> ErodedFOV</label>
+        <label><input type="checkbox" data-k="ves" checked> − Mạch máu</label>
+        <label><input type="checkbox" data-k="od" checked> − Đĩa thị</label>
+      </div>
+      <canvas id="exclCanvas" width="512" height="512" class="excl"></canvas>
+      <p class="muted small" id="exclStat"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Các thang phân tầng trong code</h3>
+    <div class="scales">
+      <div class="scale-card">
+        <h4>DR — thang ICDR (M5)</h4>
+        <ol class="grades">
+          <li><b>0</b> No DR</li><li><b>1</b> Mild NPDR</li><li><b>2</b> Moderate NPDR</li><li><b>3</b> Severe NPDR</li><li><b>4</b> Proliferative DR</li>
+        </ol>
+      </div>
+      <div class="scale-card">
+        <h4>Lát đá đáy mắt FTD (ETDRS 1/3/6 mm)</h4>
+        <ol class="grades">
+          <li><b>0</b> &lt; 5%</li><li><b>1</b> 5–15%</li><li><b>2</b> 15–25%</li><li><b>3</b> 25–35%</li><li><b>4</b> ≥ 35%</li>
+        </ol>
+      </div>
+      <div class="scale-card">
+        <h4>Tốc độ tiến triển cận thị (M7)</h4>
+        <ol class="grades three">
+          <li><b>Chậm</b> &lt; 0.25 D/năm</li><li><b>TB</b> 0.25–1.0</li><li><b>Nhanh</b> &gt; 1.0 · tái khám 3–6 tháng</li>
+        </ol>
+      </div>
+      <div class="scale-card">
+        <h4>Tăng huyết áp & AMD</h4>
+        <ol class="grades two">
+          <li><b>A/V &lt; 0.67</b> cảnh báo co hẹp tiểu ĐM</li><li><b>Drusen</b> & xuất tiết vùng hoàng điểm</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>14 biomarker cận thị đưa vào M7</h3>
+    <div class="bio-grid" id="bioGrid"></div>
+  </div>
+</section>
+
+<!-- ============================== RESULTS ============================== -->
+<section class="section" id="results">
+  <div class="sec-head">
+    <p class="eyebrow">Hiệu năng</p>
+    <h2>Kết quả đánh giá</h2>
+    <p>Chỉ số chính của từng phân hệ trên thang 0–1. Nguồn được ghi rõ ở từng thanh — một số là tập test đầy đủ, một số là best validation khi lưu checkpoint.</p>
+  </div>
+  <div class="card">
+    <div class="chart-head"><h3>Chỉ số chính theo phân hệ</h3><button class="btn ghost sm" data-table="headTable">Xem dạng bảng</button></div>
+    <div class="hbar" id="headChart"></div>
+    <div class="tbl hidden" id="headTable"></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="chart-head"><h3>M4 — Dice theo loại tổn thương (IDRiD test, 27 ảnh)</h3><button class="btn ghost sm" data-table="m4Table">Bảng</button></div>
+      <p class="muted small">Thanh = trung bình; mỗi chấm = một ảnh test. Rê chuột để xem ảnh.</p>
+      <div id="m4Chart" class="strip"></div>
+      <div class="tbl hidden" id="m4Table"></div>
+    </div>
+    <div class="card">
+      <div class="chart-head"><h3>M7 — so sánh 4 mô hình hồi quy</h3></div>
+      <p class="muted small">MAE (D/năm, thấp hơn tốt hơn) trên 120 mẫu mô phỏng — <code>regression_summary.json</code>.</p>
+      <div class="hbar" id="regChart"></div>
+      <table class="mini">
+        <thead><tr><th>Mô hình</th><th>MAE</th><th>RMSE</th><th>R²</th><th>Phân tầng đúng</th></tr></thead>
+        <tbody id="regBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="gallery" id="gallery">
+    <figure><img loading="lazy" src="assets/img/res/m4_curves.jpg" alt=""><figcaption>Đường cong huấn luyện M4 (patch lesions)</figcaption></figure>
+    <figure><img loading="lazy" src="assets/img/res/m7_corr.jpg" alt=""><figcaption>Ma trận tương quan biomarker (M7)</figcaption></figure>
+    <figure><img loading="lazy" src="assets/img/res/m7_dist.jpg" alt=""><figcaption>Phân bố biomarker</figcaption></figure>
+    <figure><img loading="lazy" src="assets/img/res/m7_radar.jpg" alt=""><figcaption>Hồ sơ radar biomarker 1283_left</figcaption></figure>
+    <figure><img loading="lazy" src="assets/img/res/m7_T0073.jpg" alt=""><figcaption>Biomarker cận thị — REFUGE2 T0073</figcaption></figure>
+    <figure><img loading="lazy" src="assets/img/res/m6_bench0.jpg" alt=""><figcaption>M6 — ca đục thủy tinh thể (C = 98.3%)</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================== TRAINING ============================== -->
+<section class="section" id="training">
+  <div class="sec-head">
+    <p class="eyebrow">Vòng đời huấn luyện</p>
+    <h2>train.bat: kiểm tra → train → duyệt → triển khai</h2>
+    <p>Bộ điều phối <code>scripts/train_all.py</code> chạy lần lượt 6 module, ghi log từng epoch, tự resume khi bị ngắt, và <b>không ghi đè</b> checkpoint của project cho đến khi được duyệt.</p>
+  </div>
+  <div class="phases" id="phases">
+    <div class="phase"><span>0</span><h4>Manifests</h4><p><code>build_manifests.py</code> quét <code>datasets/raw/</code>, tạo CSV đường dẫn tương đối POSIX, tách theo bệnh nhân chống rò rỉ.</p></div>
+    <div class="phase"><span>1</span><h4>Preflight ~10s</h4><p>Kiểm tra package, GPU/CUDA, ổ đĩa và <i>từng</i> file ảnh/mask. Bài thiếu dữ liệu: <code>CHUA TRAIN DUOC</code>.</p></div>
+    <div class="phase"><span>2</span><h4>Train 6 module</h4><p>Thanh tiến trình + tóm tắt mỗi epoch: thời gian, ETA, VRAM, % GPU, nhiệt độ, RAM.</p></div>
+    <div class="phase"><span>3</span><h4>runs/&lt;ngày_giờ&gt;/</h4><p><code>SUMMARY.md</code>, log CSV/JSONL từng epoch, <code>run_state.json</code>, checkpoint & biểu đồ riêng của run.</p></div>
+    <div class="phase"><span>4</span><h4>--approve</h4><p>Duyệt rồi mới chép vào <code>checkpoints/</code>; bản cũ được sao lưu trong <code>approved_backup/</code>.</p></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Mô phỏng một lần train có ngắt & resume</h3>
+      <p class="muted small">Sau mỗi epoch lưu <code>&lt;checkpoint&gt;_last.pth</code> (model, optimizer, scheduler, RNG, best metric, early-stop counter) — ghi qua file tạm + đổi tên nên mất điện không hỏng.</p>
+      <div class="term" id="term"></div>
+      <div class="row-gap"><button class="btn primary sm" id="termRun">▶ Chạy train.bat</button><button class="btn ghost sm" id="termStop" disabled>Ctrl+C</button></div>
+    </div>
+    <div class="card">
+      <h3>Batch size đo trên RTX 4060 Laptop 8 GB @ 512px</h3>
+      <div class="hbar" id="batchChart"></div>
+      <h3 style="margin-top:22px">Hàm mất mát</h3>
+      <div class="loss-list">
+        <div><b>Dice + BCE</b><code>L = 0.5·BCE + 0.5·(1 − 2|P∩G| / (|P|+|G|))</code><span>M1, M2</span></div>
+        <div><b>Dice + CrossEntropy</b><code>đa lớp: nền · động mạch · tĩnh mạch</code><span>M3</span></div>
+        <div><b>Focal + Dice / Focal-Tversky</b><code>FL = −α(1−p)^γ log p · TI = TP/(TP+αFN+βFP)</code><span>M4</span></div>
+        <div><b>Categorical Focal + LS</b><code>γ = 2.0, label smoothing 0.1</code><span>M5</span></div>
+        <div><b>BCEWithLogits</b><code>8 sigmoid độc lập</code><span>M6</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== REPORT ============================== -->
+<section class="section" id="report">
+  <div class="sec-head">
+    <p class="eyebrow">Đầu ra</p>
+    <h2>Báo cáo chuẩn hóa</h2>
+    <p>Bên trái là <code>report.json</code> thật mà pipeline sinh ra cho ảnh 01_test — lưu ý trạng thái <code>ungradable_repeat_image</code>: ảnh mẫu là bản render lại từ panel đánh giá nên độ nét (blur 39.1) rơi dưới ngưỡng 40, và hệ thống từ chối kết luận thay vì đoán.</p>
+  </div>
+  <div class="grid2 report-grid">
+    <div class="card code-card">
+      <div class="code-head"><span class="dots"><i></i><i></i><i></i></span>outputs/patient_001/report.json</div>
+      <pre id="jsonView" class="json"></pre>
+    </div>
+    <div class="card">
+      <h3>Cấu trúc thư mục đầu ra</h3>
+      <ul class="tree">
+        <li><b>report_panel.png</b> — bảng 6 khung hình</li>
+        <li><b>annotated.png</b> — ảnh phủ đa tầng</li>
+        <li><b>masks/</b> optic_disc · optic_cup · vessels · hard_exudates · hemorrhages · microaneurysms · cotton_wool</li>
+        <li><b>report.json</b> — hồ sơ cho HIS/PACS</li>
+        <li><b>measurements.csv</b> — toàn bộ số đo</li>
+        <li><b>batch_summary.csv</b> — khi chạy hàng loạt</li>
+      </ul>
+      <h3>Lệnh chạy</h3>
+<pre class="cmd"><span class="c"># một ảnh</span>
+python main.py --image V0001.jpg --output_dir outputs/patient_001
+<span class="c"># hàng loạt trên cả 6 dataset</span>
+python main.py --dataset all --limit 2
+<span class="c"># 1-click báo cáo lâm sàng M1..M7 → PDF</span>
+.\report.bat --all-modules
+<span class="c"># kiểm thử</span>
+pytest tests/ -v</pre>
+      <figure class="panel-fig"><img loading="lazy" src="assets/img/res/m7_report.jpg" alt="M7 biomarkers"><figcaption>Hình trong CLINICAL_REPORT.pdf — M7 biomarker cận thị</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <p><b>FUNDUS AI</b> — nguyên mẫu nghiên cứu. Kết quả AI chỉ hỗ trợ sàng lọc; mọi chẩn đoán và phác đồ cần bác sĩ chuyên khoa mắt xác nhận.</p>
+  <p class="muted small">Dữ liệu: REFUGE2 · DRIVE · RITE · IDRiD · APTOS 2019 · ODIR-5K. Mọi hình ảnh kết quả trên trang được lấy từ <code>outputs/</code> của dự án hoặc từ lần chạy <code>main.py</code> thật.</p>
+</footer>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script src="assets/js/embedded.js"></script>
+<script src="assets/js/m4_results.js"></script>
+<script src="assets/js/report.js"></script>
+<script src="assets/js/data-tech.js"></script>
+<script src="assets/js/imgproc.js"></script>
+<script src="assets/js/main-tech.js"></script>
+<script src="assets/js/models-tech.js"></script>
+<script src="assets/js/gpr-tech.js"></script>
+</body>
+</html>
